@@ -8,11 +8,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Teams">
 <title>My Teams — UK Football · UK Hoops · 76ers · Cardinals</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230033a0'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>MT</text></svg>">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest"><rect width='100' height='100' rx='22' fill='%230033a0'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>MT</text></svg>">
 <style>
 :root{--bg:#0b0f17;--card:#141a26;--card2:#1b2232;--line:#263048;--text:#eef2f8;--mut:#8b96ad;--c:#3b82f6;--win:#22c55e;--loss:#ef4444;--live:#ff3b30}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent;user-select:none}
+.sheetB,.search,input{user-select:text}
 body{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -168,6 +172,18 @@ tr.cur td:first-child{color:var(--c);font-weight:800}
 .back{font-size:14px;font-weight:700;color:var(--c);margin-right:8px}
 .prog{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0}
 .prog div{height:100%;background:var(--c);transition:width .2s}
+.tab{font-size:12px}
+.post{display:flex;gap:10px;padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.post .vote{display:flex;flex-direction:column;align-items:center;color:#ff4500;font-size:11px;min-width:34px}
+.post .vote b{color:var(--text);font-size:12px}
+.post .pbody{flex:1;min-width:0}
+.post .ptitle{font-weight:700;font-size:14px;line-height:1.3;margin:3px 0}
+.post img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:0 0 64px}
+.pt{font-size:11px;color:var(--mut)}
+.flair{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--text);font-size:10px;font-weight:700}
+.av{width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:0 0 40px}
+.cmt{padding:10px 12px;border-bottom:1px solid var(--line);border-left:2px solid var(--line)}
+.cbody{font-size:13px;line-height:1.45;margin-top:4px;word-wrap:break-word}
 @media(min-width:700px){.grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid4 .card{margin:0}}
 </style>
 </head>
@@ -175,7 +191,7 @@ tr.cur td:first-child{color:var(--c);font-weight:800}
 <header id="hdr">
   <div class="top">
     <div class="brand">My <span>Teams</span></div>
-    <div class="upd"><span id="updTxt">Loading…</span><button class="sbtn" id="srchBtn" title="Search">🔍</button><button id="refBtn">↻</button></div>
+    <div class="upd"><span id="updTxt">Loading…</span><button class="sbtn" id="instBtn" title="Install app" style="display:none">⤓</button><button class="sbtn" id="srchBtn" title="Search">🔍</button><button id="refBtn">↻</button></div>
   </div>
   <div class="chips" id="chips"></div>
 </header>
@@ -338,7 +354,9 @@ function renderAll(){
   $('#main').innerHTML=`<button class="askbar" data-search="1">🔍 <span>Search a player or season. Try <b>Cardinals 2011</b>, <b>UK hoops 2012</b>, <b>Embiid</b></span></button>
    <div class="grid4">${order.map(teamCard).join('')}</div>
    <div class="h2">Coming up</div><div class="card list">${up.length?up.map(x=>gameRow(x.t,x.e,1)).join(''):'<div class="empty">Nothing scheduled</div>'}</div>
-   <div class="h2">Recent results</div><div class="card list">${rec.length?rec.map(x=>gameRow(x.t,x.e,1)).join(''):'<div class="empty">No results yet</div>'}</div>`;
+   <div class="h2">Recent results</div><div class="card list">${rec.length?rec.map(x=>gameRow(x.t,x.e,1)).join(''):'<div class="empty">No results yet</div>'}</div>
+   <div class="h2">Fan buzz on Reddit</div><div class="card list" id="buzz"><div class="spin"></div></div>`;
+  loadBuzz().catch(()=>{if($('#buzz'))$('#buzz').innerHTML='<div class="empty">Reddit didn\'t load just now.</div>'});
 }
 
 function seasonOptions(t){const out=[];for(let y=curSeason(t);y>=t.min;y--)out.push(y);return out}
@@ -349,7 +367,7 @@ async function renderTeam(){
   const y=selSeason(t),past=isPast(t);
   let rec=tm.record?.items?.[0]?.summary||'',stand=tm.standingSummary||'';
   if(past){rec='';stand=''}
-  const tabs=past?[['games','Games'],['stats','Stats'],['history','History']]:[['games','Games'],['stats','Stats'],['roster','Roster'],['news','News'],['history','History']];
+  const tabs=past?[['games','Games'],['stats','Stats'],['history','History']]:[['games','Games'],['stats','Stats'],['roster','Roster'],['news','News'],['social','Social'],['history','History']];
   if(!tabs.find(x=>x[0]===S.tab))S.tab='games';
   $('#main').innerHTML=`<div class="hero" style="--tc:${tc}"><img src="${logoOf(tm)}" alt=""><div style="min-width:0"><div class="tname">${esc(t.name)}</div><div class="tsub" id="heroRec">${esc(rec)}${stand?' · '+esc(stand):''}</div>
     <select class="seasonSel" id="seasonSel">${seasonOptions(t).map(o=>`<option value="${o}" ${o===y?'selected':''}>${seasonLabel(t,o)} season${o===curSeason(t)?' (current)':''}</option>`).join('')}</select></div></div>
@@ -359,7 +377,7 @@ async function renderTeam(){
   $('#seasonSel').onchange=e=>{S.sel[t.key]=+e.target.value;S.q='';renderTeam()};
   if($('#toCur'))$('#toCur').onclick=()=>{delete S.sel[t.key];renderTeam()};
   if(past)getSeason(t,y).then(s=>{const h=$('#heroRec');if(h&&selSeason(t)===y){const sm=summarize(s.events);h.textContent=[s.record||(sm.n?`${sm.W}-${sm.L}${sm.T?'-'+sm.T:''}`:''),s.standing].filter(Boolean).join(' · ')}}).catch(()=>{});
-  ({games:tabGames,stats:tabStats,roster:tabRoster,news:tabNews,history:tabHistory})[S.tab](t);
+  ({games:tabGames,stats:tabStats,roster:tabRoster,news:tabNews,social:tabSocial,history:tabHistory})[S.tab](t);
 }
 const stillOn=(t,tab,y)=>S.view===t.key&&S.tab===tab&&selSeason(t)===y;
 
@@ -520,6 +538,102 @@ async function tabNews(t){
   el.innerHTML=`<div class="card list">${arts.length?arts.map(a=>`<a class="news" href="${a.links?.web?.href||'#'}" target="_blank" rel="noopener">${a.images?.[0]?.url?`<img src="${a.images[0].url}" alt="" loading="lazy">`:''}<div><h4>${esc(a.headline)}</h4><p>${esc(a.description||'')}</p><p style="font-size:11px">${a.published?new Date(a.published).toLocaleDateString([], {month:'short',day:'numeric'}):''}</p></div></a>`).join(''):'<div class="empty">No recent news</div>'}</div>`;
 }
 
+
+/* ---------- Social ---------- */
+const XS=q=>`https://x.com/search?q=${encodeURIComponent(q)}&f=live`;
+const SOCIAL={
+  ukfb:{
+    official:[['𝕏','@UKFootball','https://x.com/UKFootball'],['📸','Instagram','https://www.instagram.com/ukfootball/'],['▶','YouTube','https://www.youtube.com/results?search_query=Kentucky+Football'],['🏠','UK Athletics','https://ukathletics.com/sports/football/']],
+    live:[['#BBN on 𝕏',XS('#BBN football')],['Kentucky football on 𝕏',XS('"Kentucky football" OR #KentuckyFootball')],['#BBN on Instagram','https://www.instagram.com/explore/tags/bbn/']],
+    feeds:[{sub:'wildcats',q:'football',label:'r/wildcats · football'},{sub:'wildcats',label:'r/wildcats'},{sub:'CFB',q:'Kentucky',label:'r/CFB · Kentucky'}],
+    people:[{name:'Will Stein',role:'Head coach'},{name:'Matt Jones',role:'Kentucky Sports Radio',handle:'KySportsRadio'},{name:'Nick Roush',role:'KSR football'},{name:'Jon Hale',role:'Courier Journal'},{name:'A Sea Of Blue',role:'SB Nation UK blog',handle:'ASeaOfBlue'},{name:'Mitch Barnhart',role:'UK athletic director'}]
+  },
+  ukbb:{
+    official:[['𝕏','@KentuckyMBB','https://x.com/KentuckyMBB'],['📸','Instagram','https://www.instagram.com/kentuckymbb/'],['▶','YouTube','https://www.youtube.com/results?search_query=Kentucky+Basketball'],['🏠','UK Athletics','https://ukathletics.com/sports/mens-basketball/']],
+    live:[['#BBN on 𝕏',XS('#BBN')],['Kentucky basketball on 𝕏',XS('"Kentucky basketball" OR #KentuckyBasketball')],['#BBN on Instagram','https://www.instagram.com/explore/tags/bbn/']],
+    feeds:[{sub:'wildcats',label:'r/wildcats'},{sub:'wildcats',q:'basketball',label:'r/wildcats · hoops'},{sub:'CollegeBasketball',q:'Kentucky',label:'r/CollegeBasketball · UK'}],
+    people:[{name:'Mark Pope',role:'Head coach'},{name:'Matt Jones',role:'Kentucky Sports Radio',handle:'KySportsRadio'},{name:'Jacob Polacheck',role:'KSR+ recruiting'},{name:'Kyle Tucker',role:'The Athletic'},{name:'Jon Rothstein',role:'CBS college hoops insider',handle:'JonRothstein'},{name:'A Sea Of Blue',role:'SB Nation UK blog',handle:'ASeaOfBlue'}]
+  },
+  sixers:{
+    official:[['𝕏','@sixers','https://x.com/sixers'],['📸','Instagram','https://www.instagram.com/sixers/'],['🎵','TikTok','https://www.tiktok.com/@sixers'],['▶','YouTube','https://www.youtube.com/results?search_query=Philadelphia+76ers']],
+    live:[['#Sixers on 𝕏',XS('#Sixers')],['#PhilaUnite on 𝕏',XS('#PhilaUnite')],['#Sixers on Instagram','https://www.instagram.com/explore/tags/sixers/']],
+    feeds:[{sub:'sixers',label:'r/sixers'},{sub:'nba',q:'76ers OR Sixers',label:'r/nba · Sixers'}],
+    people:[{name:'Kyle Neubeck',role:'PHLY Sports beat writer',handle:'KyleNeubeck'},{name:'Keith Pompey',role:'Inquirer beat writer',handle:'PompeyOnSixers'},{name:'Gina Mizell',role:'Inquirer beat writer'},{name:'Derek Bodner',role:'PHLY Sports',handle:'DerekBodner'},{name:'Tyrese Maxey',role:'Guard',handle:'TyreseMaxey'},{name:'Joel Embiid',role:'Center',handle:'JoelEmbiid'},{name:'VJ Edgecombe',role:'Guard'},{name:'Rights to Ricky Sanchez',role:'Sixers podcast',handle:'RickySixersPod'},{name:'Shams Charania',role:'NBA insider',handle:'ShamsCharania'}]
+  },
+  cards:{
+    official:[['𝕏','@Cardinals','https://x.com/Cardinals'],['📸','Instagram','https://www.instagram.com/cardinals/'],['🎵','TikTok','https://www.tiktok.com/@cardinals'],['▶','YouTube','https://www.youtube.com/results?search_query=St.+Louis+Cardinals']],
+    live:[['#STLCards on 𝕏',XS('#STLCards')],['#ForTheLou on 𝕏',XS('#ForTheLou')],['#STLCards on Instagram','https://www.instagram.com/explore/tags/stlcards/']],
+    feeds:[{sub:'Cardinals',label:'r/Cardinals'},{sub:'baseball',q:'Cardinals',label:'r/baseball · Cards'}],
+    people:[{name:'Derrick Goold',role:'St. Louis Post-Dispatch',handle:'dgoold'},{name:'John Denton',role:'MLB.com Cardinals beat',handle:'JohnDenton555'},{name:'Will Leitch',role:'MLB.com Cardinals newsletter'},{name:'Ken Rosenthal',role:'MLB insider',handle:'Ken_Rosenthal'},{name:'Jeff Passan',role:'MLB insider',handle:'JeffPassan'},{name:'Masyn Winn',role:'Shortstop'},{name:'JJ Wetherholt',role:'Top prospect'}]
+  }
+};
+const ago=u=>{const s=Date.now()/1000-u;return s<3600?Math.max(1,Math.floor(s/60))+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d'};
+const kfmt=n=>n>=1000?(n/1000).toFixed(n>=10000?0:1)+'k':String(n);
+function redditUrl(f,sort){
+  const t=sort==='top'?'&t=week':'';
+  return f.q?`https://www.reddit.com/r/${f.sub}/search.json?q=${encodeURIComponent(f.q)}&restrict_sr=1&sort=${sort==='hot'?'hot':sort}${t}&limit=30&raw_json=1`
+            :`https://www.reddit.com/r/${f.sub}/${sort}.json?limit=30&raw_json=1${t}`;
+}
+function postRow(p,showSub){
+  const img=p.thumbnail&&/^https?:/.test(p.thumbnail)?p.thumbnail:'';
+  return `<div class="post" data-thread="${esc(p.permalink)}"><div class="vote">▲<b>${kfmt(p.score)}</b></div><div class="pbody">
+   <div class="pt">${showSub?'r/'+esc(p.subreddit)+' · ':''}${p.link_flair_text?`<span class="flair">${esc(p.link_flair_text)}</span> `:''}u/${esc(p.author)} · ${ago(p.created_utc)}</div>
+   <div class="ptitle">${p.stickied?'📌 ':''}${esc(p.title)}</div><div class="pt">💬 ${kfmt(p.num_comments)} comments</div></div>${img?`<img src="${img}" alt="" loading="lazy">`:''}</div>`;
+}
+function tabSocial(t){
+  const cfg=SOCIAL[t.key];const el=$('#tabBody');
+  S.soc=S.soc||{};const st=S.soc[t.key]=S.soc[t.key]||{feed:0,sort:'hot'};
+  el.innerHTML=`<div class="h2" style="margin-top:4px">Reddit · fan threads</div>
+   <div class="seg" id="feedSeg" style="flex-wrap:wrap">${cfg.feeds.map((f,i)=>`<button class="${st.feed===i?'on':''}" data-i="${i}" style="flex:1 1 auto">${esc(f.label)}</button>`).join('')}</div>
+   <div class="seg" id="sortSeg">${[['hot','🔥 Hot'],['new','🆕 New'],['top','🏆 Top week']].map(([k,l])=>`<button class="${st.sort===k?'on':''}" data-s="${k}">${l}</button>`).join('')}</div>
+   <div class="card list" id="rfeed"><div class="spin"></div></div>
+   <div class="h2">Live right now</div><div class="card"><div class="btns">${cfg.live.map(([l,u])=>`<a class="btn p" href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join('')}</div></div>
+   <div class="h2">Official accounts</div><div class="card"><div class="btns">${cfg.official.map(([i,l,u])=>`<a class="btn" href="${u}" target="_blank" rel="noopener">${i} ${esc(l)}</a>`).join('')}</div></div>
+   <div class="h2">People to follow</div><div class="card list">${cfg.people.map(p=>`<a class="res" href="${p.handle?'https://x.com/'+p.handle:'https://x.com/search?q='+encodeURIComponent(p.name)+'&f=user'}" target="_blank" rel="noopener"><div class="av">${esc(p.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">${esc(p.role)}${p.handle?' · @'+esc(p.handle):''}</div></div><span style="color:var(--mut)">𝕏 ›</span></a>`).join('')}</div>`;
+  el.querySelectorAll('#feedSeg button').forEach(b=>b.onclick=()=>{st.feed=+b.dataset.i;tabSocial(t)});
+  el.querySelectorAll('#sortSeg button').forEach(b=>b.onclick=()=>{st.sort=b.dataset.s;tabSocial(t)});
+  loadFeed(t,st);
+}
+async function loadFeed(t,st){
+  const f=SOCIAL[t.key].feeds[st.feed];const box=$('#rfeed');
+  try{
+    const d=await j(redditUrl(f,st.sort),60000);
+    if(S.tab!=='social'||S.view!==t.key||!$('#rfeed'))return;
+    const ps=(d.data?.children||[]).map(c=>c.data).filter(p=>p&&!p.over_18);
+    $('#rfeed').innerHTML=ps.length?ps.map(p=>postRow(p,!!f.q)).join('')+`<a class="btn" style="margin:10px 12px" href="https://www.reddit.com/r/${f.sub}/" target="_blank" rel="noopener">Open r/${f.sub} on Reddit ›</a>`:'<div class="empty">No posts found.</div>';
+  }catch(e){
+    if(box&&$('#rfeed'))$('#rfeed').innerHTML=`<div class="empty">Reddit didn't load just now.<br><br><a class="btn p" href="https://www.reddit.com/r/${f.sub}/${f.q?'search/?q='+encodeURIComponent(f.q)+'&restrict_sr=1&sort=new':''}" target="_blank" rel="noopener">Open ${esc(f.label)} ›</a></div>`;
+  }
+}
+async function loadBuzz(){
+  const box=$('#buzz');if(!box)return;
+  const subs=[['wildcats','UK'],['sixers','76ers'],['Cardinals','Cardinals']];
+  const res=await pool(subs,3,async([s])=>(await j(`https://www.reddit.com/r/${s}/hot.json?limit=8&raw_json=1`,120000)).data.children.map(c=>c.data).filter(p=>!p.stickied&&!p.over_18).slice(0,2));
+  const posts=res.flat().filter(Boolean);
+  if(!$('#buzz'))return;
+  $('#buzz').innerHTML=posts.length?posts.map(p=>postRow(p,true)).join(''):'<div class="empty">Reddit didn\'t load just now.</div>';
+}
+/* reddit thread sheet */
+async function drawThread(o){
+  $('#mTitle').textContent='Thread';
+  if(!o.d){$('#mBody').innerHTML='<div class="spin"></div>';
+    try{o.d=await j(`https://www.reddit.com${o.permalink}.json?limit=60&sort=top&raw_json=1`,60000)}
+    catch(e){$('#mBody').innerHTML=`<div class="empty">Couldn't load this thread.<br><br><a class="btn p" href="https://www.reddit.com${esc(o.permalink)}" target="_blank" rel="noopener">Open on Reddit ›</a></div>`;return}}
+  if(S.stack[S.stack.length-1]!==o)return;
+  const p=o.d[0]?.data?.children?.[0]?.data||{};const cs=(o.d[1]?.data?.children||[]).filter(c=>c.kind==='t1').map(c=>c.data);
+  $('#mTitle').textContent='r/'+(p.subreddit||'');
+  const img=p.preview?.images?.[0]?.source?.url;
+  const txt=s=>esc(s||'').replace(/\n\n+/g,'<br><br>').replace(/\n/g,'<br>');
+  const com=(c,d)=>`<div class="cmt" style="margin-left:${d*14}px"><div class="pt"><b style="color:var(--text)">u/${esc(c.author)}</b> · ▲ ${kfmt(c.score||0)} · ${ago(c.created_utc)}</div><div class="cbody">${txt(c.body)}</div></div>`+
+    (d<1?((c.replies?.data?.children||[]).filter(r=>r.kind==='t1').slice(0,3).map(r=>com(r.data,d+1)).join('')):'');
+  $('#mBody').innerHTML=`<div class="card"><div class="pt">${p.link_flair_text?`<span class="flair">${esc(p.link_flair_text)}</span> `:''}u/${esc(p.author)} · ${ago(p.created_utc||0)} · ▲ ${kfmt(p.score||0)} · 💬 ${kfmt(p.num_comments||0)}</div>
+    <div class="tname" style="font-size:17px;margin:6px 0">${esc(p.title)}</div>
+    ${img&&!p.is_self?`<img src="${img}" alt="" style="width:100%;border-radius:10px;margin:6px 0">`:''}
+    ${p.selftext?`<div class="cbody" style="font-size:14px">${txt(p.selftext.slice(0,4000))}</div>`:''}
+    <div class="btns" style="margin-top:10px">${!p.is_self&&p.url?`<a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">🔗 Open link</a>`:''}<a class="btn p" href="https://www.reddit.com${esc(o.permalink)}" target="_blank" rel="noopener">Open on Reddit</a></div></div>
+    <div class="h2">Top comments</div><div class="card list">${cs.length?cs.slice(0,30).map(c=>com(c,0)).join(''):'<div class="empty">No comments yet.</div>'}</div>`;
+}
+
 /* ---------- Franchise history ---------- */
 async function tabHistory(t){
   const el=$('#tabBody');const y=selSeason(t);
@@ -556,7 +670,7 @@ function closeSheet(){$('#modal').classList.remove('on');document.body.style.ove
 function drawTop(fresh){
   const o=S.stack[S.stack.length-1];if(!o)return;
   $('#mBack').style.display=S.stack.length>1?'':'none';
-  if(o.kind==='game')drawGameSheet(o,fresh);else if(o.kind==='player')drawPlayer(o,fresh);else if(o.kind==='search')drawSearch(o);
+  if(o.kind==='game')drawGameSheet(o,fresh);else if(o.kind==='player')drawPlayer(o,fresh);else if(o.kind==='search')drawSearch(o);else if(o.kind==='thread')drawThread(o);
   if(fresh)$('#mBody').scrollTop=0;
 }
 
@@ -730,6 +844,8 @@ document.addEventListener('click',e=>{
   if(pl){const [sp,lg,id]=pl.dataset.player.split('|');openPlayer(sp,lg,id);return}
   const se=e.target.closest('[data-season]');
   if(se){const [k,y]=se.dataset.season.split('|');closeSheet();if(y)S.sel[k]=+y;go(k,'games',y?+y:null);return}
+  const th=e.target.closest('[data-thread]');
+  if(th){pushSheet({kind:'thread',permalink:th.dataset.thread});return}
   const gm=e.target.closest('[data-game]');
   if(gm){const [k,id]=gm.dataset.game.split('|');openGame(k,id);return}
   if(e.target.closest('[data-search]')){openSearch();return}
@@ -775,7 +891,15 @@ setInterval(()=>document.querySelectorAll('[data-cd]').forEach(el=>el.textConten
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.lastUpd&&Date.now()-S.lastUpd>60000)refresh(true)});
 $('#refBtn').onclick=()=>{S.rosters={};S.news={};refresh(true)};
 
+
+/* ---------- installable app ---------- */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('#instBtn').style.display=''});
+$('#instBtn').onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice.catch(()=>{});deferredPrompt=null;$('#instBtn').style.display='none'};
+window.addEventListener('appinstalled',()=>{$('#instBtn').style.display='none'});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const saved=store.get('mt_view');if(saved&&(saved==='all'||T(saved)))S.view=saved;
+const qTeam=new URLSearchParams(location.search).get('team');if(qTeam&&(qTeam==='all'||T(qTeam)))S.view=qTeam;
 refresh(false);
 
 </script>
