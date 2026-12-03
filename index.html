@@ -186,6 +186,19 @@ tr.cur td:first-child{color:var(--c);font-weight:800}
 .pav{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 36px;background:var(--card2)}
 .ptext{font-size:14px;line-height:1.4;margin-top:4px;word-wrap:break-word;overflow-wrap:anywhere}
 a.post{color:inherit}
+.player{margin-bottom:12px}
+.player video{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;display:block}
+.vhead{font-weight:800;font-size:15px;margin:10px 2px 2px;line-height:1.3}
+.vthumb{position:relative;flex:0 0 auto}
+.vid .vthumb img{width:110px;height:62px;object-fit:cover;border-radius:8px;display:block}
+.vplay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.vdur{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.75);color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px}
+.vid.on{background:var(--card2)}
+.hstrip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+.hstrip::-webkit-scrollbar{display:none}
+.hcard{flex:0 0 160px}
+.hcard img{width:160px;height:90px;object-fit:cover;border-radius:10px;display:block}
+.hcap{font-size:12px;font-weight:700;line-height:1.3;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(min-width:700px){.grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid4 .card{margin:0}}
 </style>
 </head>
@@ -414,6 +427,7 @@ async function tabGames(t){
       <div class="trow" style="margin-top:8px"><img class="tlogo" src="${ng.them.logo}" alt=""><div><div class="tname">${esc(oppTxt(ng))}</div><div class="tsub">${fmtDate(ng.date,ng.tbd)}${ng.tv?' · 📺 '+esc(ng.tv):''}</div><div class="tsub">${esc(ng.venue||'')}${ng.city?' · '+esc(ng.city):''}</div></div></div>
       <div class="cd" style="font-size:22px;margin-top:10px" data-cd="${+ng.date}">${cdTxt(ng.date)}</div></div>`;
   }
+  if(!past)h+='<div id="hlStrip"></div>';
   h+=summaryCard(t,summarize(s.events),s);
   const groups={};s.events.forEach(e=>{const k=e.type||'Season';(groups[k]=groups[k]||[]).push(e)});
   Object.entries(groups).forEach(([k,evs])=>{
@@ -422,6 +436,19 @@ async function tabGames(t){
   });
   if(!s.events.length)h+=`<div class="empty">No games found for ${seasonLabel(t,y)}.</div>`;
   $('#tabBody').innerHTML=h;
+  if(!past)loadHighlights(t);
+}
+
+
+async function loadHighlights(t){
+  const g=S.live[t.key]||lastGame(t);if(!g)return;
+  try{
+    const s=await j(`${base(t)}/summary?event=${g.id}`,S.live[t.key]?30000:600000);
+    const v=(s.videos||[]).filter(x=>vidSrc(x));
+    const box=$('#hlStrip');if(!box||!v.length||S.view!==t.key||S.tab!=='games')return;
+    box.innerHTML=`<div class="h2" style="margin-top:4px">${S.live[t.key]?'🔴 Live highlights':'Highlights'} · ${esc(oppTxt(g))}</div>
+     <div class="hstrip">${v.map((x,i)=>`<div class="hcard click" data-hl="${t.key}|${g.id}|${i}"><div class="vthumb"><img src="${esc(x.thumbnail||'')}" alt="" loading="lazy"><span class="vplay">▶</span><span class="vdur">${durTxt(x.duration)}</span></div><div class="hcap">${esc(x.headline)}</div></div>`).join('')}</div>`;
+  }catch(e){}
 }
 
 /* ---------- Season stats (Sports Reference style) ---------- */
@@ -653,8 +680,8 @@ async function tabHistory(t){
 
 /* ---------- Sheet stack (games, players, search) ---------- */
 function pushSheet(o){S.stack.push(o);$('#modal').classList.add('on');document.body.style.overflow='hidden';drawTop(true)}
-function popSheet(){S.stack.pop();if(!S.stack.length)return closeSheet();drawTop(false)}
-function closeSheet(){$('#modal').classList.remove('on');document.body.style.overflow='';S.stack=[]}
+function popSheet(){document.querySelectorAll('video').forEach(v=>v.pause());S.stack.pop();if(!S.stack.length)return closeSheet();drawTop(false)}
+function closeSheet(){document.querySelectorAll('video').forEach(v=>v.pause());$('#modal').classList.remove('on');document.body.style.overflow='';S.stack=[]}
 function drawTop(fresh){
   const o=S.stack[S.stack.length-1];if(!o)return;
   $('#mBack').style.display=S.stack.length>1?'':'none';
@@ -663,7 +690,7 @@ function drawTop(fresh){
 }
 
 /* game sheet */
-function openGame(key,id){pushSheet({kind:'game',key,id,seg:'box',side:0})}
+function openGame(key,id,vi){pushSheet(vi!=null?{kind:'game',key,id,seg:'video',side:0,vi,autoplay:true}:{kind:'game',key,id,seg:'box',side:0})}
 async function drawGameSheet(o,fresh){
   const t=T(o.key);
   if(!o.s||fresh===true&&!o.s){$('#mTitle').textContent=t.short;$('#mBody').innerHTML='<div class="spin"></div>'}
@@ -671,7 +698,7 @@ async function drawGameSheet(o,fresh){
   if(S.stack[S.stack.length-1]!==o)return;
   renderGame(o);
 }
-async function refreshGame(o){const t=T(o.key);try{o.s=await j(`${base(t)}/summary?event=${o.id}`,0);if(S.stack[S.stack.length-1]===o){const st=$('#mBody').scrollTop;renderGame(o);$('#mBody').scrollTop=st}}catch(e){}}
+async function refreshGame(o){const t=T(o.key);try{o.s=await j(`${base(t)}/summary?event=${o.id}`,0);if(S.stack[S.stack.length-1]===o&&o.seg!=='video'){const st=$('#mBody').scrollTop;renderGame(o);$('#mBody').scrollTop=st}}catch(e){}}
 function renderGame(o){
   const t=T(o.key),s=o.s,c=s.header?.competitions?.[0]||{};const st=c.status?.type||{};
   const comps=[...(c.competitors||[])].sort((a,b)=>a.homeAway==='away'?-1:1);
@@ -738,9 +765,20 @@ function segPlays(o,t,comps){
   const per=p=>t.league==='mlb'?(p.period?.displayValue||(p.period?.type?p.period.type+' '+p.period.number:'')):(p.period?.displayValue||('Q'+(p.period?.number||'')));
   el.innerHTML=`<div class="h2" style="margin-top:4px">${all?'Latest plays':'Scoring plays'}</div><div class="card list">${[...plays].reverse().map(p=>`<div class="play"><img src="${p.team?.logo||logoById[String(p.team?.id)]||''}" alt=""><div style="flex:1"><div class="pt">${esc(per(p))}${p.clock?.displayValue?' · '+esc(p.clock.displayValue):''}${p.type?.text?' · '+esc(p.type.text):''}</div>${esc(p.text)}</div>${p.awayScore!=null?`<div class="ps">${p.awayScore}-${p.homeScore}</div>`:''}</div>`).join('')}</div>`;
 }
+const vidSrc=x=>{const L=x?.links||{};return L.source?.HD?.href||L.source?.href||L.mobile?.source?.href||''};
+const durTxt=d=>d?Math.floor(d/60)+':'+String(d%60).padStart(2,'0'):'';
 function segVideo(o){
-  const v=o.s.videos||[];
-  $('#gbody').innerHTML=v.length?`<div class="card list">${v.map(x=>`<a class="vid" target="_blank" rel="noopener" href="${x.links?.web?.href||x.links?.source?.href||'#'}"><img src="${x.thumbnail||''}" alt="" loading="lazy"><div><h4>${esc(x.headline)}</h4><div class="tsub">${x.duration?Math.floor(x.duration/60)+':'+String(x.duration%60).padStart(2,'0'):''}</div></div></a>`).join('')}</div>`:'<div class="empty">No ESPN clips for this game. Try the YouTube button below.</div>';
+  const v=(o.s.videos||[]).filter(x=>vidSrc(x));const el=$('#gbody');
+  if(!v.length){el.innerHTML='<div class="empty">No ESPN clips for this game yet. Try the YouTube button below.</div>';return}
+  if(o.vi==null||o.vi>=v.length)o.vi=0;
+  const cur=v[o.vi];
+  el.innerHTML=`<div class="player"><video id="gvid" controls playsinline preload="metadata" ${o.autoplay?'autoplay':''} poster="${esc(cur.thumbnail||'')}" src="${esc(vidSrc(cur))}"></video>
+    <div class="vhead">${esc(cur.headline)}</div><div class="pt">Clip ${o.vi+1} of ${v.length}${o.vi<v.length-1?' · next one plays automatically':''}</div></div>
+   <div class="card list">${v.map((x,i)=>`<div class="vid click ${i===o.vi?'on':''}" data-vi="${i}"><div class="vthumb"><img src="${esc(x.thumbnail||'')}" alt="" loading="lazy"><span class="vplay">${i===o.vi?'❚❚':'▶'}</span><span class="vdur">${durTxt(x.duration)}</span></div><div><h4>${esc(x.headline)}</h4>${i===o.vi?'<div class="tsub" style="color:var(--c)">Now playing</div>':''}</div></div>`).join('')}</div>`;
+  const vid=$('#gvid');
+  vid.onended=()=>{if(o.vi<v.length-1){o.vi++;o.autoplay=true;segVideo(o)}};
+  el.querySelectorAll('[data-vi]').forEach(d=>d.onclick=e=>{e.stopPropagation();const i=+d.dataset.vi;if(i===o.vi){vid.paused?vid.play():vid.pause();return}o.vi=i;o.autoplay=true;segVideo(o);$('#gvid').scrollIntoView({block:'center',behavior:'smooth'})});
+  if(o.autoplay)vid.play().catch(()=>{});
 }
 
 /* player career sheet (Sports Reference style) */
@@ -832,6 +870,8 @@ document.addEventListener('click',e=>{
   if(pl){const [sp,lg,id]=pl.dataset.player.split('|');openPlayer(sp,lg,id);return}
   const se=e.target.closest('[data-season]');
   if(se){const [k,y]=se.dataset.season.split('|');closeSheet();if(y)S.sel[k]=+y;go(k,'games',y?+y:null);return}
+  const hlc=e.target.closest('[data-hl]');
+  if(hlc){const [k,id,i]=hlc.dataset.hl.split('|');openGame(k,id,+i);return}
   const gm=e.target.closest('[data-game]');
   if(gm){const [k,id]=gm.dataset.game.split('|');openGame(k,id);return}
   if(e.target.closest('[data-search]')){openSearch();return}
