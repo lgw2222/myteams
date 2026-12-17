@@ -169,6 +169,7 @@ td.click b,td.click{color:var(--text)}
 tr.best td{background:rgba(34,197,94,.08)}
 tr.cur td:first-child{color:var(--c);font-weight:800}
 .back{font-size:14px;font-weight:700;color:var(--c);margin-right:8px}
+.pk{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.pk::-webkit-scrollbar{display:none}.pk button{flex:0 0 auto;padding:6px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-weight:700;white-space:nowrap}.pk button.on{background:var(--c);border-color:var(--c);color:#fff}
 .prog{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0}
 .prog div{height:100%;background:var(--c);transition:width .2s}
 .tab{font-size:12px}
@@ -454,9 +455,12 @@ async function loadHighlights(t){
 /* ---------- Season stats (Sports Reference style) ---------- */
 const SPEC={
   basketball:[
-    {title:'Per Game',q:'gamesPlayed',sort:'avgPoints',cols:[['gamesPlayed','GP'],['gamesStarted','GS'],['avgMinutes','MIN'],['avgPoints','PTS'],['avgRebounds','REB'],['avgAssists','AST'],['avgSteals','STL'],['avgBlocks','BLK'],['avgTurnovers','TO'],['fieldGoalPct','FG%'],['threePointFieldGoalPct','3P%'],['freeThrowPct','FT%']]},
-    {title:'Totals',q:'gamesPlayed',sort:'points',cols:[['gamesPlayed','GP'],['minutes','MIN'],['points','PTS'],['rebounds','REB'],['offensiveRebounds','OR'],['assists','AST'],['steals','STL'],['blocks','BLK'],['turnovers','TO'],['fieldGoals','FG'],['threePointFieldGoalsMade','3PM'],['freeThrows','FT'],['fouls','PF']]},
-    {title:'Advanced',q:'gamesPlayed',sort:'PER',cols:[['gamesPlayed','GP'],['PER','PER'],['trueShootingPct','TS%'],['effectiveFGPct','eFG%'],['usageRate','USG%'],['assistTurnoverRatio','AST/TO'],['doubleDouble','DD'],['tripleDouble','TD'],['p40','P/40'],['r40','R/40'],['a40','A/40']]}
+    {title:'Per Game',q:'gamesPlayed',sort:'avgPoints',cols:[['gamesPlayed','GP'],['gamesStarted','GS'],['avgMinutes','MIN'],['avgPoints','PTS'],['avgRebounds','REB'],['avgOffensiveRebounds','OR'],['avgDefensiveRebounds','DR'],['avgAssists','AST'],['avgSteals','STL'],['avgBlocks','BLK'],['avgTurnovers','TO'],['avgFouls','PF'],['fieldGoalPct','FG%'],['threePointFieldGoalPct','3P%'],['freeThrowPct','FT%']]},
+    {title:'Shooting · Per Game',q:'gamesPlayed',sort:'avgFieldGoalsAttempted',cols:[['gamesPlayed','GP'],['avgFieldGoalsMade','FGM'],['avgFieldGoalsAttempted','FGA'],['fieldGoalPct','FG%'],['avgTwoPointFieldGoalsMade','2PM'],['avgTwoPointFieldGoalsAttempted','2PA'],['twoPointFieldGoalPct','2P%'],['avgThreePointFieldGoalsMade','3PM'],['avgThreePointFieldGoalsAttempted','3PA'],['threePointFieldGoalPct','3P%'],['avgFreeThrowsMade','FTM'],['avgFreeThrowsAttempted','FTA'],['freeThrowPct','FT%'],['xThreeRate','3PA Rate'],['xFtRate','FT Rate'],['effectiveFGPct','eFG%'],['trueShootingPct','TS%']]},
+    {title:'Shooting · Totals',q:'gamesPlayed',sort:'fieldGoalsAttempted',cols:[['gamesPlayed','GP'],['fieldGoalsMade','FGM'],['fieldGoalsAttempted','FGA'],['fieldGoalPct','FG%'],['twoPointFieldGoalsMade','2PM'],['twoPointFieldGoalsAttempted','2PA'],['twoPointFieldGoalPct','2P%'],['threePointFieldGoalsMade','3PM'],['threePointFieldGoalsAttempted','3PA'],['threePointFieldGoalPct','3P%'],['freeThrowsMade','FTM'],['freeThrowsAttempted','FTA'],['freeThrowPct','FT%']]},
+    {title:'Totals',q:'gamesPlayed',sort:'points',cols:[['gamesPlayed','GP'],['gamesStarted','GS'],['minutes','MIN'],['points','PTS'],['rebounds','REB'],['offensiveRebounds','OR'],['defensiveRebounds','DR'],['assists','AST'],['steals','STL'],['blocks','BLK'],['turnovers','TO'],['fouls','PF']]},
+    {title:'Advanced',q:'gamesPlayed',sort:'xGmSc',cols:[['gamesPlayed','GP'],['avgMinutes','MIN'],['xMinPct','MIN%'],['PER','PER'],['xGmSc','GmSc'],['trueShootingPct','TS%'],['effectiveFGPct','eFG%'],['xPPS','PTS/Shot'],['xThreeRate','3PA Rate'],['xFtRate','FT Rate'],['usageRate','USG%'],['xUsg','USG%'],['xAstPct','AST%'],['xTovPct','TOV%'],['assistTurnoverRatio','AST/TO'],['xAstTo','AST/TO'],['xStlTo','STL/TO'],['xStocks','STL+BLK'],['doubleDouble','DD'],['tripleDouble','TD']]},
+    {title:'Per 40 Minutes',q:'gamesPlayed',sort:'xPerPts',cols:[['gamesPlayed','GP'],['avgMinutes','MIN'],['xPerPts','PTS/40'],['xPerReb','REB/40'],['xPerAst','AST/40'],['xPerStl','STL/40'],['xPerBlk','BLK/40'],['xPerTo','TO/40'],['xPerFga','FGA/40'],['xPer3pa','3PA/40'],['xPerFta','FTA/40']]}
   ],
   baseball:[
     {title:'Batting',cat:'batting',q:'atBats',sort:'atBats',cols:[['gamesPlayed','G'],['atBats','AB'],['runs','R'],['hits','H'],['doubles','2B'],['triples','3B'],['homeRuns','HR'],['RBIs','RBI'],['walks','BB'],['strikeouts','SO'],['stolenBases','SB'],['avg','AVG'],['onBasePct','OBP'],['slugAvg','SLG'],['OPS','OPS']]},
@@ -470,7 +474,33 @@ const SPEC={
   ]
 };
 function statLookup(cats){
-  const m={};(cats||[]).forEach(c=>(c.stats||[]).forEach(s=>{m[c.name+'.'+s.name]=s;if(!(s.name in m))m[s.name]=s}));return m;
+  const m={};(cats||[]).forEach(c=>(c.stats||[]).forEach(s=>{m[c.name+'.'+s.name]=s;if(!(s.name in m))m[s.name]=s}));addDerived(m);return m;
+}
+/* Fill in shooting numbers ESPN leaves out (2-pointers, per-game makes/attempts, rates) from the ones it has */
+function addDerived(m){
+  const v=n=>{const s=m[n];if(!s)return NaN;return typeof s.value==='number'?s.value:parseFloat(s.displayValue)};
+  const ok=x=>typeof x==='number'&&isFinite(x);
+  const set=(n,val,dec)=>{if(m[n]&&!m[n].derived&&ok(v(n)))return;if(!ok(val))return;m[n]={name:n,value:val,displayValue:dec==null?String(Math.round(val)):val.toFixed(dec),derived:1}};
+  const gp=v('gamesPlayed');if(!(gp>0))return;
+  const pairs=[['points','avgPoints'],['rebounds','avgRebounds'],['offensiveRebounds','avgOffensiveRebounds'],['fouls','avgFouls'],['fieldGoalsMade','avgFieldGoalsMade'],['fieldGoalsAttempted','avgFieldGoalsAttempted'],['threePointFieldGoalsMade','avgThreePointFieldGoalsMade'],['threePointFieldGoalsAttempted','avgThreePointFieldGoalsAttempted'],['freeThrowsMade','avgFreeThrowsMade'],['freeThrowsAttempted','avgFreeThrowsAttempted'],['twoPointFieldGoalsMade','avgTwoPointFieldGoalsMade'],['twoPointFieldGoalsAttempted','avgTwoPointFieldGoalsAttempted'],['defensiveRebounds','avgDefensiveRebounds'],['assists','avgAssists'],['steals','avgSteals'],['blocks','avgBlocks'],['turnovers','avgTurnovers'],['minutes','avgMinutes']];
+  const fill=()=>pairs.forEach(([t,a])=>{set(t,v(a)*gp);set(a,v(t)/gp,1)});
+  fill();
+  set('defensiveRebounds',v('rebounds')-v('offensiveRebounds'));
+  set('twoPointFieldGoalsMade',v('fieldGoalsMade')-v('threePointFieldGoalsMade'));
+  set('twoPointFieldGoalsAttempted',v('fieldGoalsAttempted')-v('threePointFieldGoalsAttempted'));
+  fill();
+  const pct=(a,b)=>v(b)>0?v(a)/v(b)*100:NaN;
+  set('fieldGoalPct',pct('fieldGoalsMade','fieldGoalsAttempted'),1);
+  set('twoPointFieldGoalPct',pct('twoPointFieldGoalsMade','twoPointFieldGoalsAttempted'),1);
+  set('threePointFieldGoalPct',pct('threePointFieldGoalsMade','threePointFieldGoalsAttempted'),1);
+  set('freeThrowPct',pct('freeThrowsMade','freeThrowsAttempted'),1);
+  const fga=v('fieldGoalsAttempted');
+  if(fga>0){
+    m.xThreeRate={name:'xThreeRate',value:v('threePointFieldGoalsAttempted')/fga,displayValue:(v('threePointFieldGoalsAttempted')/fga).toFixed(3).replace(/^0/,''),derived:1};
+    if(ok(v('freeThrowsAttempted')))m.xFtRate={name:'xFtRate',value:v('freeThrowsAttempted')/fga,displayValue:(v('freeThrowsAttempted')/fga).toFixed(3).replace(/^0/,''),derived:1};
+    set('effectiveFGPct',(v('fieldGoalsMade')+0.5*v('threePointFieldGoalsMade'))/fga*100,1);
+    set('trueShootingPct',v('points')/(2*(fga+0.44*v('freeThrowsAttempted')))*100,1);
+  }
 }
 function getStat(m,cat,name){if(name.includes('.'))return m[name];return (cat&&m[cat+'.'+name])||m[name]}
 
@@ -488,11 +518,187 @@ async function loadSeasonPlayers(t,y,onProg){
   const out=rows.filter(Boolean);S.seasons[k]=out;return out;
 }
 
+
+/* ---------- Advanced (computed) ---------- */
+function addAdvanced(m,tm,t){
+  const v=n=>{const s=m[n];if(!s)return NaN;return typeof s.value==='number'?s.value:parseFloat(s.displayValue)};
+  const ok=x=>typeof x==='number'&&isFinite(x);
+  const put=(n,val,dec,keep)=>{if(!ok(val))return;if(keep&&m[n]&&!m[n].derived&&ok(v(n)))return;m[n]={name:n,value:val,displayValue:dec==='r'?val.toFixed(3).replace(/^0/,''):val.toFixed(dec),derived:1}};
+  const gp=v('gamesPlayed'),mp=v('minutes');if(!(gp>0))return;
+  const N=t.league==='nba'?36:40;
+  if(mp>0)[['points','xPerPts'],['rebounds','xPerReb'],['assists','xPerAst'],['steals','xPerStl'],['blocks','xPerBlk'],['turnovers','xPerTo'],['fieldGoalsAttempted','xPerFga'],['threePointFieldGoalsAttempted','xPer3pa'],['freeThrowsAttempted','xPerFta']].forEach(([a,b])=>put(b,v(a)/mp*N,1));
+  const PTS=v('points'),FGM=v('fieldGoalsMade'),FGA=v('fieldGoalsAttempted'),FTM=v('freeThrowsMade'),FTA=v('freeThrowsAttempted'),ORB=v('offensiveRebounds'),DRB=v('defensiveRebounds'),AST=v('assists'),STL=v('steals'),BLK=v('blocks'),TOV=v('turnovers'),PF=v('fouls');
+  const z=x=>ok(x)?x:0;
+  put('xGmSc',(z(PTS)+0.4*z(FGM)-0.7*z(FGA)-0.4*(z(FTA)-z(FTM))+0.7*z(ORB)+0.3*z(DRB)+z(STL)+0.7*z(AST)+0.7*z(BLK)-0.4*z(PF)-z(TOV))/gp,1);
+  if(FGA>0)put('xPPS',PTS/FGA,2);
+  const poss=z(FGA)+0.44*z(FTA)+z(TOV);
+  if(poss>0)put('xTovPct',100*z(TOV)/poss,1);
+  if(TOV>0){put('xAstTo',AST/TOV,2);put('xStlTo',STL/TOV,2)}
+  put('xStocks',(z(STL)+z(BLK))/gp,1);
+  if(tm&&mp>0){
+    const tg=tm('gamesPlayed'),tmp=tg*(t.league==='nba'?240:200),tfga=tm('fieldGoalsAttempted'),tfta=tm('freeThrowsAttempted'),ttov=tm('turnovers')||tm('totalTurnovers'),tfgm=tm('fieldGoalsMade');
+    if(tmp>0&&tfga>0){
+      put('xUsg',100*(poss*(tmp/5))/(mp*(tfga+0.44*z(tfta)+z(ttov))),1);
+      const den=(mp/(tmp/5))*tfgm-z(FGM);if(den>0)put('xAstPct',100*z(AST)/den,1);
+      put('xMinPct',100*mp/(tmp/5),1);
+    }
+  }
+}
+
+/* ---------- Shot maps (basketball, from ESPN play-by-play x/y) ---------- */
+function parseShots(s){
+  const raw=(s.plays||[]).filter(p=>p.shootingPlay&&!/free throw/i.test(p.type?.text||'')&&!/free throw/i.test(p.text||'')&&p.coordinate&&p.coordinate.x>-2&&p.coordinate.x<52&&p.coordinate.y>-2&&p.coordinate.y<96);
+  if(!raw.length)return [];
+  let pts=raw.map(p=>{let x=+p.coordinate.x,y=+p.coordinate.y;if(y>47.5){x=50-x;y=94-y}return{p,x,y}});
+  const close=pts.filter(q=>/layup|dunk|tip|putback|alley/i.test((q.p.type?.text||'')+' '+(q.p.text||'')));
+  const med=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:NaN};
+  let by=close.length>=3?med(close.map(q=>q.y)):NaN;
+  if(isFinite(by)&&by>23.5){pts=pts.map(q=>({...q,x:50-q.x,y:47-q.y}));by=47-by}
+  const dy=isFinite(by)&&Math.abs(5.25-by)<7?5.25-by:0;
+  const bx=close.length>=3?med(close.map(q=>q.x)):25;const dx=isFinite(bx)&&Math.abs(25-bx)<5?25-bx:0;
+  return pts.map(({p,x,y})=>{x+=dx;y+=dy;const d=Math.hypot(x-25,y-5.25);
+    const three=/three point|3-pt|3pt/i.test((p.type?.text||'')+' '+(p.text||''))||p.scoreValue===3||(d>23.9&&!/layup|dunk/i.test(p.text||''));
+    const zone=three?(y<14.2&&(x<4.5||x>45.5)?'Corner 3':'Above-break 3'):d<4?'At the rim':d<10?'Short (4-10 ft)':'Mid-range';
+    return{x,y,d,made:!!p.scoringPlay,three,zone,team:String(p.team?.id||''),pid:String(p.participants?.[0]?.athlete?.id||''),txt:p.text||'',per:p.period?.number,clock:p.clock?.displayValue||''}});
+}
+async function loadSeasonShots(t,y,onProg){
+  const k=t.key+y+'shots';if(S.seasons[k])return S.seasons[k];
+  const sea=await getSeason(t,y);const games=(sea.events||[]).filter(e=>e.completed);
+  let done=0;
+  const res=await pool(games,4,async g=>{const s=await j(`${base(t)}/summary?event=${g.id}`,864e5);done++;onProg&&onProg(done,games.length);
+    const names={};(s.boxscore?.players||[]).forEach(tp=>(tp.statistics||[]).forEach(gr=>(gr.athletes||[]).forEach(a=>{if(a.athlete?.id)names[a.athlete.id]={n:a.athlete.shortName||a.athlete.displayName,pos:a.athlete.position?.abbreviation||''}})));
+    return{g,shots:parseShots(s).filter(x=>x.team===String(t.id)),names}});
+  const out={shots:[],names:{},games:0};res.forEach(r=>{if(!r)return;if(r.shots.length)out.games++;r.shots.forEach(x=>{x.gid=r.g.id;x.opp=r.g.them?.abbr||'';out.shots.push(x)});Object.assign(out.names,r.names)});
+  if(!out.shots.length&&games.length)throw new Error('no shots');
+  S.seasons[k]=out;return out;
+}
+function courtSvg(shots,league,mode){
+  const S10=10,W=500,H=470;const nba=league==='nba';
+  const r3=nba?23.75:22.146,cx=nba?22:21.65,cy=5.25+Math.sqrt(r3*r3-cx*cx),lane=nba?8:6;
+  const L='stroke="var(--mut)" stroke-width="2" fill="none" opacity=".55"';
+  let g=`<rect x="1" y="1" width="${W-2}" height="${H-2}" rx="6" ${L}/>
+   <path d="M${(25-cx)*S10} 0V${cy*S10}A${r3*S10} ${r3*S10} 0 0 0 ${(25+cx)*S10} ${cy*S10}V0" ${L}/>
+   <rect x="${(25-lane)*S10}" y="0" width="${lane*2*S10}" height="${19*S10}" ${L}/>
+   <circle cx="250" cy="190" r="60" ${L}/><path d="M${21*S10} ${4*S10}H${29*S10}" ${L}/><circle cx="250" cy="52.5" r="7.5" ${L}/>
+   <path d="M210 52.5A40 40 0 0 0 290 52.5" ${L}/><path d="M190 470A60 60 0 0 1 310 470" ${L}/>`;
+  if(mode==='heat'){
+    const cs=2.5,cells={};shots.forEach(s=>{const k=Math.floor(s.x/cs)+','+Math.floor(Math.min(s.y,46.9)/cs);(cells[k]=cells[k]||{a:0,m:0}).a++;if(s.made)cells[k].m++});
+    const mx=Math.max(1,...Object.values(cells).map(c=>c.a));
+    Object.entries(cells).forEach(([k,c])=>{const [i,jj]=k.split(',').map(Number);const p=c.m/c.a;
+      const col=p>=.55?'#16a34a':p>=.45?'#84cc16':p>=.35?'#eab308':p>=.25?'#f97316':'#dc2626';
+      g+=`<rect x="${i*cs*S10+1}" y="${jj*cs*S10+1}" width="${cs*S10-2}" height="${cs*S10-2}" rx="4" fill="${col}" opacity="${(0.25+0.75*Math.sqrt(c.a/mx)).toFixed(2)}"><title>${c.m}/${c.a} (${Math.round(p*100)}%)</title></rect>`});
+  }else{
+    shots.forEach(s=>{const X=(s.x*S10).toFixed(1),Y=(Math.min(s.y,46.8)*S10).toFixed(1);
+      g+=s.made?`<circle cx="${X}" cy="${Y}" r="6" fill="#22c55e" fill-opacity=".8" stroke="#0b0f17" stroke-width="1"><title>${esc(s.txt)}</title></circle>`
+        :`<path d="M${X-5} ${Y-5}L${+X+5} ${+Y+5}M${+X+5} ${Y-5}L${X-5} ${+Y+5}" stroke="#ef4444" stroke-width="2.5" opacity=".8"><title>${esc(s.txt)}</title></path>`});
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;background:var(--card2);border-radius:12px">${g}</svg>`;
+}
+function shotSummary(shots){
+  const zones=['At the rim','Short (4-10 ft)','Mid-range','Corner 3','Above-break 3'];const tot=shots.length||1;
+  const row=(n,a)=>{const m=a.filter(x=>x.made).length;return `<tr><td>${n}</td><td>${m}</td><td>${a.length}</td><td>${a.length?(m/a.length*100).toFixed(1):'–'}</td><td>${(a.length/tot*100).toFixed(0)}%</td></tr>`};
+  const twos=shots.filter(x=>!x.three),threes=shots.filter(x=>x.three);
+  return `<div class="card tw" style="padding:0;margin-top:10px"><table><tr><th>Zone</th><th>FGM</th><th>FGA</th><th>FG%</th><th>Share</th></tr>${zones.map(z=>row(z,shots.filter(x=>x.zone===z))).join('')}${row('<b>All 2s</b>',twos)}${row('<b>All 3s</b>',threes)}<tr class="tot">${row('All shots',shots).slice(4)}</table></div>`;
+}
+function shotPanel(el,shots,names,league,st,redraw,note){
+  const cnt={};shots.forEach(s=>{if(s.pid)cnt[s.pid]=(cnt[s.pid]||0)+1});
+  const ids=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  if(st.pid&&!cnt[st.pid])st.pid='';
+  const sel=st.pid?shots.filter(s=>s.pid===st.pid):shots;
+  const m=sel.filter(s=>s.made).length;
+  el.innerHTML=`${note?`<div class="tsub" style="margin:0 2px 6px">${note}</div>`:''}<div class="pk">${['','…'].slice(0,1).map(()=>`<button class="${!st.pid?'on':''}" data-p="">Everyone</button>`).join('')}${ids.map(id=>`<button class="${st.pid===id?'on':''}" data-p="${id}">${esc(names[id]?.n||'Player')} <span style="opacity:.7">${cnt[id]}</span></button>`).join('')}</div>
+   <div class="seg" style="margin:8px 0"><button data-m="dots" class="${st.mode!=='heat'?'on':''}">● Makes / ✕ misses</button><button data-m="heat" class="${st.mode==='heat'?'on':''}">Heat map</button></div>
+   <div class="tsub" style="margin:0 2px 6px"><b>${m}/${sel.length}</b> (${sel.length?(m/sel.length*100).toFixed(1):0}%)${st.mode==='heat'?' · green = hot, red = cold, brighter = more shots':''}</div>
+   ${courtSvg(sel,league,st.mode)}${shotSummary(sel)}`;
+  el.querySelectorAll('.pk button').forEach(b=>b.onclick=()=>{st.pid=b.dataset.p;redraw()});
+  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;redraw()});
+}
+async function statShots(t,y,sb){
+  sb.innerHTML=`<div class="tsub" id="pgTxt">Loading every ${seasonLabel(t,y)} shot…</div><div class="prog"><div id="pg" style="width:5%"></div></div>`;
+  let d;try{d=await loadSeasonShots(t,y,(a,b)=>{const p=$('#pg');if(p)p.style.width=(a/b*100)+'%';const x=$('#pgTxt');if(x)x.textContent=`Loading every ${seasonLabel(t,y)} shot… game ${a}/${b}`})}
+  catch(e){if(stillOn(t,'stats',y)&&S.statSeg==='shots')sb.innerHTML=`<div class="empty">ESPN doesn't have shot locations for ${seasonLabel(t,y)}.</div>`;return}
+  if(!stillOn(t,'stats',y)||S.statSeg!=='shots')return;
+  S.shotSt=S.shotSt||{pid:'',mode:'dots'};
+  const draw=()=>shotPanel(sb,d.shots,d.names,t.league,S.shotSt,draw,`${seasonLabel(t,y)} · ${d.shots.length} shots from ${d.games} games (free throws not included) · tap a player`);
+  draw();
+}
+function segShots(o,t,comps){
+  const el=$('#gbody');const shots=parseShots(o.s);
+  if(!shots.length){el.innerHTML='<div class="empty">No shot locations for this game yet.</div>';return}
+  o.shot=o.shot||{side:0,pid:'',mode:'dots'};
+  const names={};(o.s.boxscore?.players||[]).forEach(tp=>(tp.statistics||[]).forEach(gr=>(gr.athletes||[]).forEach(a=>{if(a.athlete?.id)names[a.athlete.id]={n:a.athlete.shortName||a.athlete.displayName}})));
+  const tid=String(comps[o.shot.side]?.team?.id||'');
+  const wrap=()=>{el.innerHTML=`<div class="seg" id="shSide">${comps.map((c,i)=>`<button class="${o.shot.side===i?'on':''}" data-i="${i}"><img src="${logoOf(c.team)}" alt="">${esc(c.team?.abbreviation)}</button>`).join('')}</div><div id="shBody"></div>`;
+    el.querySelectorAll('#shSide button').forEach(b=>b.onclick=()=>{o.shot.side=+b.dataset.i;o.shot.pid='';segShots(o,t,comps)});
+    shotPanel($('#shBody'),shots.filter(s=>s.team===tid),names,t.league,o.shot,wrap)};
+  wrap();
+}
+
+/* ---------- Baseball hot zones (MLB Stats API) ---------- */
+const MLBAPI='https://statsapi.mlb.com/api/v1/';
+const normName=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,'').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+async function mlbIdFor(name,season,dob){
+  const want=normName(name);
+  for(const y of [season,season-1,new Date().getFullYear()].filter((v,i,a)=>v&&a.indexOf(v)===i)){
+    try{const d=await j(`${MLBAPI}sports/1/players?season=${y}`,864e5);
+      const hits=(d.people||[]).filter(p=>normName(p.fullName)===want||normName(p.useName+' '+p.lastName)===want);
+      if(hits.length){const byDob=dob&&hits.find(p=>p.birthDate&&String(dob).startsWith(p.birthDate));return (byDob||hits[0]).id}
+    }catch(e){}
+  }
+  return null;
+}
+const ZSTAT=[['battingAverage','AVG'],['onBasePercentage','OBP'],['sluggingPercentage','SLG'],['onBasePlusSlugging','OPS'],['exitVelocity','Exit velo']];
+function zoneSvg(zones){
+  const z=Object.fromEntries((zones||[]).map(x=>[x.zone,x]));
+  const cell=(id,x,y,w,h,tx,ty,big)=>{const c=z[id];return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c?.color||'rgba(120,120,120,.25)'}" stroke="#0b0f17" stroke-width="3"/><text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-size="${big?22:18}" font-weight="800" fill="#fff" style="paint-order:stroke;stroke:#0008;stroke-width:3px">${esc(c?.value??'–')}</text>`};
+  let g='';
+  g+=cell('11',0,0,150,150,40,30);g+=cell('12',150,0,150,150,260,30);g+=cell('13',0,150,150,150,40,270);g+=cell('14',150,150,150,150,260,270);
+  g+=`<rect x="60" y="60" width="180" height="180" fill="#141a26"/>`;
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){const id='0'+(r*3+c+1);g+=cell(id,60+c*60,60+r*60,60,60,90+c*60,90+r*60,true)}
+  g+=`<rect x="60" y="60" width="180" height="180" fill="none" stroke="#fff" stroke-width="3"/>`;
+  return `<svg viewBox="0 0 300 300" style="width:100%;max-width:340px;display:block;margin:0 auto">${g}</svg>`;
+}
+async function hotZonesInto(el,o){
+  // o: {name,dob,season,group,stat}
+  el.innerHTML='<div class="spin"></div>';
+  const id=o.mlbId||(o.mlbId=await mlbIdFor(o.name,o.season,o.dob));
+  if(!id){el.innerHTML=`<div class="empty">Couldn't match ${esc(o.name)} to MLB's database. <a class="click" style="color:var(--c)" target="_blank" rel="noopener" href="https://baseballsavant.mlb.com/search?search=${encodeURIComponent(o.name)}">Search Baseball Savant</a></div>`;return}
+  let d;try{d=await j(`${MLBAPI}people/${id}/stats?stats=hotColdZones&group=${o.group}&season=${o.season}`,864e5)}catch(e){}
+  const splits=d?.stats?.[0]?.splits||[];
+  const by=Object.fromEntries(splits.map(s=>[s.stat?.name,s.stat?.zones]));
+  const avail=ZSTAT.filter(([k])=>by[k]);
+  if(!avail.length){el.innerHTML=`<div class="empty">No ${o.season} hot zones for ${esc(o.name)}.</div><div class="btns"><a class="btn" target="_blank" rel="noopener" href="https://baseballsavant.mlb.com/savant-player/${id}">Baseball Savant</a></div>`;return}
+  if(!by[o.stat])o.stat=avail[0][0];
+  el.innerHTML=`<div class="pk">${avail.map(([k,l])=>`<button class="${o.stat===k?'on':''}" data-z="${k}">${o.group==='pitching'&&k!=='exitVelocity'?'Opp '+l:l}</button>`).join('')}</div>
+   <div class="card" style="margin-top:8px">${zoneSvg(by[o.stat])}<div class="tsub" style="text-align:center;margin-top:8px">${o.season} · catcher's view (${o.group==='pitching'?'what hitters do against him':'red = hot, blue = cold'}) · white box = strike zone</div></div>
+   <div class="btns"><a class="btn" target="_blank" rel="noopener" href="https://baseballsavant.mlb.com/savant-player/${id}">Full Baseball Savant page</a></div>`;
+  el.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{o.stat=b.dataset.z;hotZonesInto(el,o)});
+}
+async function statZones(t,y,sb,players){
+  const hit=players.filter(p=>getStat(p.m,'batting','atBats')&&+getStat(p.m,'batting','atBats').value>0).sort((a,b)=>getStat(b.m,'batting','atBats').value-getStat(a.m,'batting','atBats').value);
+  const pit=players.filter(p=>getStat(p.m,'pitching','innings')&&+getStat(p.m,'pitching','innings').value>0).sort((a,b)=>getStat(b.m,'pitching','innings').value-getStat(a.m,'pitching','innings').value);
+  S.zst=S.zst||{group:'hitting',pid:null,stat:'battingAverage'};const st=S.zst;
+  const list=st.group==='pitching'?pit:hit;if(!list.find(p=>p.id===st.pid))st.pid=list[0]?.id;
+  const p=list.find(x=>x.id===st.pid);
+  sb.innerHTML=`<div class="seg" style="margin-top:0"><button data-g="hitting" class="${st.group==='hitting'?'on':''}">Hitters</button><button data-g="pitching" class="${st.group==='pitching'?'on':''}">Pitchers</button></div>
+   <div class="pk">${list.map(x=>`<button class="${x.id===st.pid?'on':''}" data-p="${x.id}">${esc(x.short)}</button>`).join('')}</div><div id="zBody"></div>`;
+  sb.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{st.group=b.dataset.g;st.pid=null;statZones(t,y,sb,players)});
+  sb.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{st.pid=b.dataset.p;statZones(t,y,sb,players)});
+  if(!p){$('#zBody').innerHTML='<div class="empty">No players for this season.</div>';return}
+  S.zcache=S.zcache||{};const key=p.id+y+st.group;const zo=S.zcache[key]=S.zcache[key]||{name:p.name,season:y,group:st.group,stat:st.stat};
+  zo.stat=st.stat;const el=$('#zBody');
+  const orig=zo.stat;await hotZonesInto(el,zo);
+  el.querySelectorAll('[data-z]').forEach(b=>{const f=b.onclick;b.onclick=()=>{st.stat=b.dataset.z;f()}});
+}
+
 async function tabStats(t){
   const y=selSeason(t);const el=$('#tabBody');
-  el.innerHTML=`<div class="seg" id="statSeg"><button data-s="players" class="${S.statSeg==='players'?'on':''}">Player Stats</button><button data-s="team" class="${S.statSeg==='team'?'on':''}">Team Stats & Ranks</button></div><div id="statBody"><div class="spin"></div></div>`;
+  const extra=t.sport==='basketball'?['shots','Shot Map']:t.sport==='baseball'?['zones','Hot Zones']:null;
+  if(S.statSeg==='shots'&&t.sport!=='basketball'||S.statSeg==='zones'&&t.sport!=='baseball')S.statSeg='players';
+  el.innerHTML=`<div class="seg" id="statSeg"><button data-s="players" class="${S.statSeg==='players'?'on':''}">Player Stats</button><button data-s="team" class="${S.statSeg==='team'?'on':''}">Team Stats</button>${extra?`<button data-s="${extra[0]}" class="${S.statSeg===extra[0]?'on':''}">${extra[1]}</button>`:''}</div><div id="statBody"><div class="spin"></div></div>`;
   el.querySelectorAll('#statSeg button').forEach(b=>b.onclick=()=>{S.statSeg=b.dataset.s;tabStats(t)});
   const sb=$('#statBody');
+  if(S.statSeg==='shots')return statShots(t,y,sb);
   if(S.statSeg==='team'){
     try{
       const d=await j(`${core(t)}/seasons/${y}/types/2/teams/${t.id}/statistics`,864e5);
@@ -510,16 +716,26 @@ async function tabStats(t){
   let players;
   try{players=await loadSeasonPlayers(t,y,(a,b)=>{const p=$('#pg');if(p)p.style.width=(a/b*100)+'%';const x=$('#pgTxt');if(x)x.textContent=`Loading ${seasonLabel(t,y)} player stats… ${a}/${b}`})}
   catch(e){if(stillOn(t,'stats',y)&&S.statSeg==='players')sb.innerHTML=`<div class="empty">ESPN doesn't have player stats for ${seasonLabel(t,y)} yet.</div>`;return}
+  if(S.statSeg==='zones'){if(stillOn(t,'stats',y))statZones(t,y,sb,players);return}
   if(!stillOn(t,'stats',y)||S.statSeg!=='players')return;
-  const specs=SPEC[t.sport]||[];
+  const specs=[...(SPEC[t.sport]||[])];
+  if(t.sport==='basketball'){
+    let tmL=null;try{const td=await j(`${core(t)}/seasons/${y}/types/2/teams/${t.id}/statistics`,864e5);const tm=statLookup(td.splits?.categories);tmL=n=>{const x=tm[n];return x?(typeof x.value==='number'?x.value:parseFloat(x.displayValue)):NaN}}catch(e){}
+    if(!stillOn(t,'stats',y)||S.statSeg!=='players')return;
+    players.forEach(p=>addAdvanced(p.m,tmL,t));
+  }
+  // "Everything ESPN tracks": every raw stat ESPN returns, one column each
+  const allCols=[],seenC=new Set();
+  players.forEach(p=>Object.entries(p.m).forEach(([k,v])=>{if(k.includes('.')||v.derived||seenC.has(k)||v.displayValue==null)return;seenC.add(k);allCols.push([k,v.abbreviation||v.shortDisplayName||v.displayName||k])}));
+  if(allCols.length)specs.push({title:'Everything ESPN tracks',q:'gamesPlayed',sort:allCols.find(c=>c[0]==='gamesPlayed')?'gamesPlayed':allCols[0][0],cols:allCols,all:1});
   const drawTable=(i)=>{
     const sp=specs[i];const key=t.key+i;const sortBy=S.statSort[key]||{c:sp.sort,d:-1};
     const num=s=>{const v=s?.value;return typeof v==='number'?v:parseFloat(s?.displayValue)};
-    let rows=players.filter(p=>num(getStat(p.m,sp.cat,sp.q))>0);
-    const cols=sp.cols.filter(([n])=>rows.some(p=>getStat(p.m,sp.cat,n)));
+    let rows=players.filter(p=>num(getStat(p.m,sp.cat,sp.q))>0||sp.all&&!getStat(p.m,null,sp.q));
+    let cols=sp.cols.filter(([n])=>rows.some(p=>getStat(p.m,sp.cat,n)));const has=n=>cols.some(c=>c[0]===n);cols=cols.filter(([n])=>!(n==='xUsg'&&has('usageRate')||n==='xAstTo'&&has('assistTurnoverRatio')));
     if(!rows.length||!cols.length)return '';
     rows.sort((a,b)=>{const va=sortBy.c==='name'?a.name:num(getStat(a.m,sp.cat,sortBy.c)),vb=sortBy.c==='name'?b.name:num(getStat(b.m,sp.cat,sortBy.c));if(sortBy.c==='name')return va.localeCompare(vb)*-sortBy.d;return ((isNaN(vb)?-1e9:vb)-(isNaN(va)?-1e9:va))*-sortBy.d});
-    return `<div class="h2">${esc(sp.title)}</div><div class="card tw" style="padding:0"><table data-ti="${i}"><tr><th class="sort ${sortBy.c==='name'?'sorted':''}" data-c="name">Player</th>${cols.map(([n,l])=>`<th class="sort ${sortBy.c===n?'sorted':''}" data-c="${n}">${l}${sortBy.c===n?(sortBy.d<0?' ▾':' ▴'):''}</th>`).join('')}</tr>
+    return `<div class="h2">${esc(t.league==='nba'?sp.title.replace('40','36'):sp.title)}${sp.all?` <span class="tsub">${cols.length} stats · scroll sideways</span>`:''}</div><div class="card tw" style="padding:0"><table data-ti="${i}"><tr><th class="sort ${sortBy.c==='name'?'sorted':''}" data-c="name">Player</th>${cols.map(([n,l])=>`<th class="sort ${sortBy.c===n?'sorted':''}" data-c="${n}" ${sp.all?`title="${esc(n)}"`:''}>${esc(t.league==='nba'?String(l).replace('/40','/36'):l)}${sortBy.c===n?(sortBy.d<0?' ▾':' ▴'):''}</th>`).join('')}</tr>
       ${rows.map(p=>`<tr><td class="click" data-player="${t.sport}|${t.league}|${p.id}"><b>${esc(p.short)}</b> <span style="color:var(--mut)">${esc(p.pos)}</span></td>${cols.map(([n])=>`<td>${esc(getStat(p.m,sp.cat,n)?.displayValue??'')}</td>`).join('')}</tr>`).join('')}</table></div>`;
   };
   const draw=()=>{
@@ -715,13 +931,13 @@ function renderGame(o){
     h+=`<div class="card tw" style="padding:0"><table><tr><th></th>${Array.from({length:n},(_,i)=>`<th>${lab(i)}</th>`).join('')}<th>${t.league==='mlb'?'R':'T'}</th>${t.league==='mlb'?'<th>H</th><th>E</th>':''}</tr>
     ${comps.map((x,k)=>`<tr><td><b>${esc(x.team?.abbreviation)}</b></td>${Array.from({length:n},(_,i)=>`<td>${esc(ls[k][i]?.displayValue??'')}</td>`).join('')}<td><b>${esc(scoreVal(x.score)??'')}</b></td>${t.league==='mlb'?`<td>${esc(x.hits??'')}</td><td>${esc(x.errors??'')}</td>`:''}</tr>`).join('')}</table></div>`;
   }
-  const segs=[['box','Box Score'],['team','Team Stats'],['plays','Plays'],['video','Highlights']];
+  const segs=[['box','Box Score'],['team','Team Stats'],...(t.sport==='basketball'?[['shots','Shot Chart']]:[]),['plays','Plays'],['video','Highlights']];
   h+=`<div class="seg" id="gseg">${segs.map(([k,l])=>`<button class="${o.seg===k?'on':''}" data-s="${k}">${l}</button>`).join('')}</div><div id="gbody"></div>`;
   h+=`<div class="btns" style="margin-top:14px"><a class="btn p" href="https://www.espn.com/${t.web}/game/_/gameId/${o.id}" target="_blank" rel="noopener">Open on ESPN</a>
    <a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent((comps[0]?.team?.displayName||'')+' vs '+(comps[1]?.team?.displayName||'')+' highlights '+new Date(c.date).getFullYear())}">▶ YouTube</a></div>`;
   $('#mBody').innerHTML=h;
   $('#gseg').querySelectorAll('button').forEach(b=>b.onclick=()=>{o.seg=b.dataset.s;renderGame(o)});
-  ({box:segBox,team:segTeam,plays:segPlays,video:segVideo})[o.seg](o,t,comps);
+  ({box:segBox,team:segTeam,shots:segShots,plays:segPlays,video:segVideo})[o.seg](o,t,comps);
 }
 function segBox(o,t,comps){
   const s=o.s,el=$('#gbody');let h='';
@@ -801,6 +1017,13 @@ async function drawPlayer(o){
   const f=(st.filters||[]).find(x=>x.name==='category');
   if(f&&f.options?.length>1)h+=`<div class="seg" id="pcat">${f.options.map(op=>`<button class="${(o.cat||f.value)===op.value?'on':''}" data-v="${op.value}">${esc(op.displayValue)}</button>`).join('')}</div>`;
   const cats=(st.categories||[]).filter(c=>c.statistics?.length);
+  if(o.league==='mlb'&&cats.length){
+    const yrs=[...new Set(cats.flatMap(c=>c.statistics.map(r=>+r.season?.year)).filter(x=>x>=2008))].sort((a,b)=>b-a);
+    const pitcher=(o.cat||f?.value||'')==='pitching'||/pitcher/i.test(a.position?.displayName||'')&&!o.cat;
+    o.hz=o.hz||{name:a.displayName,dob:a.dateOfBirth,group:pitcher?'pitching':'hitting',season:yrs[0],stat:'battingAverage'};
+    if(o.hz.group!==(pitcher?'pitching':'hitting')){o.hz.group=pitcher?'pitching':'hitting'}
+    if(yrs.length)h+=`<div class="h2">Hot zones <span class="tsub">${o.hz.group==='pitching'?'vs hitters':'batting'}</span></div><div class="pk" id="hzYr">${yrs.slice(0,8).map(y=>`<button class="${o.hz.season===y?'on':''}" data-y="${y}">${y}</button>`).join('')}</div><div id="hzBody"></div>`;
+  }
   if(!cats.length)h+='<div class="empty">No career stats on ESPN for this player.</div>';
   cats.forEach(c=>{
     h+=`<div class="h2">${esc(c.displayName||c.name)}</div><div class="card tw" style="padding:0"><table><tr><th>Season</th><th>Team</th>${(c.labels||[]).map(l=>`<th>${esc(l)}</th>`).join('')}</tr>
@@ -810,6 +1033,7 @@ async function drawPlayer(o){
   h+=`<div class="btns" style="margin-top:14px"><a class="btn p" target="_blank" rel="noopener" href="https://www.espn.com/${o.league}/player/_/id/${o.id}">ESPN profile</a><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent((a.displayName||'')+' highlights')}">▶ YouTube</a></div>`;
   $('#mBody').innerHTML=h;
   $('#mBody').querySelectorAll('#pcat button').forEach(b=>b.onclick=()=>{o.cat=b.dataset.v;o.stats=null;drawPlayer(o)});
+  if(o.hz&&$('#hzBody')){hotZonesInto($('#hzBody'),o.hz);$('#mBody').querySelectorAll('#hzYr button').forEach(b=>b.onclick=()=>{o.hz.season=+b.dataset.y;$('#mBody').querySelectorAll('#hzYr button').forEach(x=>x.classList.toggle('on',x===b));hotZonesInto($('#hzBody'),o.hz)})}
 }
 
 /* search (StatMuse style) */
